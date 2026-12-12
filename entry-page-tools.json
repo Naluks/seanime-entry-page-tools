@@ -1,0 +1,31 @@
+{
+  "id": "entry-page-tools",
+  "name": "Entry Page Tools",
+  "version": "1.0.0",
+  "manifestURI": "https://raw.githubusercontent.com/Naluks/seanime-entry-page-tools/main/entry-page-tools.json",
+  "language": "javascript",
+  "type": "plugin",
+  "description": "Adds a Watch / Continue button (auto-picks the torrent and preloads the next episode), an AniList entry menu, rewatch tracking with AniList's rewatch counter, and options to hide watched episodes or show the newest first, on the anime page.",
+  "author": "Naluks",
+  "icon": "https://raw.githubusercontent.com/Naluks/seanime-entry-page-tools/main/icon.png",
+  "website": "https://github.com/Naluks/seanime-entry-page-tools",
+  "readme": "https://raw.githubusercontent.com/Naluks/seanime-entry-page-tools/main/README.md",
+  "notes": "Works together with Check Watched Episodes 1.5.0 or newer (rewatch checks) and Recently Watched.",
+  "lang": "multi",
+  "payloadURI": "https://raw.githubusercontent.com/Naluks/seanime-entry-page-tools/main/code.js",
+  "plugin": {
+    "version": "1",
+    "permissions": {
+      "scopes": ["storage", "anilist", "database", "anilist-token", "playback"],
+      "allow": {
+        "networkAccess": {
+          "allowedDomains": ["http://127.0.0.1", "http://localhost"],
+          "reasoning": "Reads this Seanime server's own torrent streaming setting to know whether Seanime already preloads the next episode."
+        },
+        "unsafeFlags": [
+          { "flag": "dom-script-manipulation", "reason": "Needed to run a small script on the anime page that adds the Watch / Continue button and the AniList menu." }
+        ]
+      }
+    }
+  }
+}
