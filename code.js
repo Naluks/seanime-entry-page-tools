@@ -105,7 +105,7 @@ function init() {
 
         // This function runs inside the page (not in the plugin): it is sent to the page as text
         function eptClient() {
-                    var VERSION = "1.0.0"
+                    var VERSION = "1.2.0"
                     if (window.__eptClient === VERSION) return
                     if (typeof window.__eptDispose === "function") {
                         try {
@@ -161,7 +161,7 @@ function init() {
                         ".ept-main{padding:0 1rem;background:#6152df;border-color:#6152df}.ept-main:hover{background:#7466ee}" +
                         ".ept-main.ept-off{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:default}" +
                         ".ept-main.ept-busy{opacity:.6;cursor:progress}" +
-                        ".ept-icon{width:2.5rem}.ept-icon.ept-on{background:rgba(97,82,223,.45);border-color:#6152df}"
+                        ".ept-off2{opacity:.35;cursor:not-allowed}.ept-icon{width:2.5rem}.ept-icon.ept-on{background:rgba(97,82,223,.45);border-color:#6152df}"
                     document.head.appendChild(barStyle)
 
                     var requestCounter = 0
@@ -438,7 +438,8 @@ function init() {
                                 if (parseInt(all[q2].getAttribute("data-episode-number"), 10) === want) found = all[q2]
                             }
                             if (found) {
-                                found.click()
+                                var inner = found.hasAttribute("data-episode-grid-item") ? found.querySelector("[data-episode-grid-item-image-container]") : null
+                                ;(inner || found).click()
                                 setTimeout(function () {
                                     t.removeAttribute("data-busy")
                                     t.classList.remove("ept-busy")
@@ -453,6 +454,7 @@ function init() {
                             })
                             return
                         }
+                        if (t.classList.contains("ept-off2")) return
                         ask("toggle", id, { key: act }, function () {})
                     }
                     document.addEventListener("click", onClick, true)
@@ -482,7 +484,7 @@ function init() {
                 return fallback
             }
         }
-        const settings = Object.assign({ preload: true, hide: false, newest: false }, load("settings", {}))
+        const settings = Object.assign({ preload: true, hide: false, newest: false, nocards: false }, load("settings", {}))
         function saveSettings() {
             $storage.set("settings", settings)
         }
@@ -615,6 +617,7 @@ function init() {
             plus: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
             edit: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
             hide: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>',
+            cards: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="10" rx="2"/><path d="M3 18h18M3 21h12"/></svg>',
             sort: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h13M3 12h9M3 18h5M17 8v12m0 0-3-3m3 3 3-3"/></svg>',
         }
 
@@ -636,6 +639,7 @@ function init() {
                 for (let n = 1; n <= watchedUpTo; n++) sel.push(cards(n))
                 rules.push(sel.join(",") + "{display:none!important}")
             }
+            if (settings.nocards) rules.push("[data-episode-carousel]{display:none!important}")
             if (settings.newest) {
                 const top = Math.max(i.total, i.aired < 9999 ? i.aired : 0, i.progress + 1, 1)
                 for (let n = 1; n <= top; n++) rules.push(cards(n) + "{order:" + (-n) + "}")
@@ -653,12 +657,14 @@ function init() {
             const upToDate = i.next > i.aired
             const on = (flag) => (flag ? " ept-on" : "")
             const listed = i.status !== "NONE"
+            const nothingToHide = !(i.status === "CURRENT" || i.status === "REPEATING" || i.status === "PAUSED" || i.status === "DROPPED") || i.progress <= 0
             const editData = " data-id=\"" + i.id + "\" data-st=\"" + i.status + "\" data-pr=\"" + i.progress + "\" data-sc=\"" + i.score + "\" data-ti=\"" + esc(i.title) + "\""
             return barCss(i)
                 + "<div class=\"ept-btn ept-main" + (upToDate ? " ept-off" : "") + "\" data-ept-act=\"continue\" data-id=\"" + i.id + "\" data-ep=\"" + i.next + "\" title=\"" + (upToDate ? "No new episode to watch yet" : "Start the best torrent for episode " + i.next + " automatically") + "\">"
                 + ICON.play + "<span>" + esc(label(i)) + "</span></div>"
                 + "<div class=\"ept-btn ept-icon\" data-ept-act=\"edit\"" + editData + " title=\"" + (listed ? "Edit this anime on AniList" : "Add to my AniList") + "\">" + (listed ? ICON.edit : ICON.plus) + "</div>"
-                + "<div class=\"ept-btn ept-icon" + on(settings.hide) + "\" data-ept-act=\"hide\" data-id=\"" + i.id + "\" title=\"Hide the episodes I already watched\">" + ICON.hide + "</div>"
+                + "<div class=\"ept-btn ept-icon" + (nothingToHide ? " ept-off2" : on(settings.hide)) + "\" data-ept-act=\"hide\" data-id=\"" + i.id + "\" title=\"" + (nothingToHide ? "Nothing to hide: you have no watched episodes in progress (finished or not started)" : "Hide the episodes I already watched") + "\">" + ICON.hide + "</div>"
+                + "<div class=\"ept-btn ept-icon" + on(settings.nocards) + "\" data-ept-act=\"nocards\" data-id=\"" + i.id + "\" title=\"Hide the big episode cards at the top\">" + ICON.cards + "</div>"
                 + "<div class=\"ept-btn ept-icon" + on(settings.newest) + "\" data-ept-act=\"newest\" data-id=\"" + i.id + "\" title=\"Newest episode first\">" + ICON.sort + "</div>"
         }
 
@@ -689,7 +695,7 @@ function init() {
                 const row = await ctx.dom.queryOne(ROW)
                 if (!row) return
                 const i = info(id)
-                const sig = JSON.stringify([i, settings.hide, settings.newest])
+                const sig = JSON.stringify([i, settings.hide, settings.newest, settings.nocards])
                 let bar = await ctx.dom.queryOne(BAR)
                 if (bar && !force && sig === lastSig) return
                 lastSig = sig
@@ -953,6 +959,7 @@ function init() {
                 else if (act === "toggle") {
                     if (payload.key === "hide") settings.hide = !settings.hide
                     if (payload.key === "newest") settings.newest = !settings.newest
+                    if (payload.key === "nocards") settings.nocards = !settings.nocards
                     saveSettings()
                     scheduleBar(0, true)
                     res = { ok: true }
@@ -1041,6 +1048,7 @@ function init() {
         const tray = ctx.newTray({ iconUrl: SIDEBAR_ICON, withContent: true, tooltipText: "Entry Page Tools" })
         const preloadRef = ctx.fieldRef(settings.preload ? "on" : "off")
         const hideRef = ctx.fieldRef(settings.hide ? "on" : "off")
+        const nocardsRef = ctx.fieldRef(settings.nocards ? "on" : "off")
         const newestRef = ctx.fieldRef(settings.newest ? "on" : "off")
         const onOff = [{ label: "On", value: "on" }, { label: "Off", value: "off" }]
 
@@ -1054,6 +1062,7 @@ function init() {
         setting("ept-preload", "preload")
         setting("ept-hide", "hide")
         setting("ept-newest", "newest")
+        setting("ept-nocards", "nocards")
 
         tray.render(() => tray.stack([
             tray.text("Entry Page Tools", { style: { fontWeight: "700", fontSize: "1rem" } }),
@@ -1063,6 +1072,8 @@ function init() {
             tray.select({ fieldRef: hideRef, options: onOff, onChange: "ept-hide" }),
             tray.text("Newest episode first", { style: { fontSize: "0.8rem", opacity: "0.7" } }),
             tray.select({ fieldRef: newestRef, options: onOff, onChange: "ept-newest" }),
+            tray.text("Hide the big episode cards on the anime page", { style: { fontSize: "0.8rem", opacity: "0.7" } }),
+            tray.select({ fieldRef: nocardsRef, options: onOff, onChange: "ept-nocards" }),
         ], { gap: 2 }))
     })
 }

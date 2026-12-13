@@ -39,3 +39,4 @@ After installing or updating, grant the permissions and reload the page (Ctrl+R)
 ## Changelog
 
 - 1.1.0: Watch/Continue now presses Seanime's own episode card, so your native auto-select and player settings apply. Rewatches start from the watch history (85% played), so Hide watched works on rewatches.
+- 1.2.0: Watch/Continue presses the inner click area of Seanime's episode rows too. The Hide watched button is greyed out when there is nothing to hide (completed or not started). New button and tray option to hide the big episode cards.
