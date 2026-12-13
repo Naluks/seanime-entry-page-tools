@@ -35,3 +35,7 @@ After installing or updating, grant the permissions and reload the page (Ctrl+R)
 
 - Starting streams needs Torrent streaming or a debrid service set up in Seanime. With neither, you get a message instead.
 - The hide / newest first options use the markup of Seanime's episode cards; a big Seanime redesign could need a selector update.
+
+## Changelog
+
+- 1.1.0: Watch/Continue now presses Seanime's own episode card, so your native auto-select and player settings apply. Rewatches start from the watch history (85% played), so Hide watched works on rewatches.

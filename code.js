@@ -426,7 +426,26 @@ function init() {
                             if (t.getAttribute("data-busy") || t.classList.contains("ept-off")) return
                             t.setAttribute("data-busy", "1")
                             t.classList.add("ept-busy")
-                            ask("continue", id, { ep: parseInt(t.getAttribute("data-ep"), 10) || 1 }, function () {
+                            // Press the episode card of the page itself: Seanime then starts it the way you set it up
+                            // (native player, external player, link, local file or online stream, auto-select included)
+                            var want = parseInt(t.getAttribute("data-ep"), 10) || 1
+                            var found = null
+                            var all = document.querySelectorAll("[data-episode-card][data-media-id=\"" + id + "\"],[data-episode-grid-item][data-media-id=\"" + id + "\"]")
+                            for (var q = 0; q < all.length && !found; q++) {
+                                if (parseInt(all[q].getAttribute("data-progress-number"), 10) === want) found = all[q]
+                            }
+                            for (var q2 = 0; q2 < all.length && !found; q2++) {
+                                if (parseInt(all[q2].getAttribute("data-episode-number"), 10) === want) found = all[q2]
+                            }
+                            if (found) {
+                                found.click()
+                                setTimeout(function () {
+                                    t.removeAttribute("data-busy")
+                                    t.classList.remove("ept-busy")
+                                }, 2500)
+                                return
+                            }
+                            ask("continue", id, { ep: want }, function () {
                                 setTimeout(function () {
                                     t.removeAttribute("data-busy")
                                     t.classList.remove("ept-busy")
@@ -788,6 +807,47 @@ function init() {
                 console.error("entry-page-tools: playback event failed", e)
             }
         })
+
+        // Seanime's playback events are not sent for every way of watching (native player, streams ...).
+        // Watch history is, so it is also used to notice that you finished an episode (same as Check Watched Episodes).
+        function toMillis(time) {
+            if (typeof time === "number") return time < 1e12 ? time * 1000 : time
+            const parsed = Date.parse(String(time))
+            return isNaN(parsed) ? 0 : parsed
+        }
+        const historySeen = {}
+        let historyReady = false
+        function pollHistory() {
+            let history
+            try {
+                history = ctx.continuity.getWatchHistory() || {}
+            }
+            catch (e) {
+                return
+            }
+            Object.keys(history).forEach((key) => {
+                const item = history[key]
+                if (!item || !item.mediaId || !item.episodeNumber || !(item.duration > 0)) return
+                const updated = toMillis(item.timeUpdated)
+                if (updated <= (historySeen[item.mediaId] || 0)) return
+                if (!historyReady) {
+                    historySeen[item.mediaId] = updated
+                    return
+                }
+                if (item.currentTime / item.duration >= 0.85) {
+                    historySeen[item.mediaId] = updated
+                    onEpisodeDone(Number(item.mediaId), Number(item.episodeNumber), 0)
+                }
+            })
+            historyReady = true
+        }
+        ctx.setInterval(() => pollHistory(), 5000)
+        pollHistory()
+
+        // Keep the bar and the hidden episodes in step with AniList while the page is open
+        ctx.setInterval(() => {
+            if (page.get().pathname === "/entry") scheduleBar(0, false)
+        }, 4000)
 
         async function startEpisode(mediaId, episode) {
             const i = info(mediaId)
