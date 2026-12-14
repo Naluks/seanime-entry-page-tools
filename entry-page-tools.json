@@ -1,7 +1,7 @@
 {
   "id": "entry-page-tools",
   "name": "Entry Page Tools",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "manifestURI": "https://raw.githubusercontent.com/Naluks/seanime-entry-page-tools/main/entry-page-tools.json",
   "language": "javascript",
   "type": "plugin",

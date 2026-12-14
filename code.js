@@ -30,7 +30,7 @@ function init() {
                 }
             }
             const total = Number(e.totalCount) || 0
-            if (entry && entry.status === "REPEATING" && total > 0 && Number(e.progress) >= total) {
+            if (entry && String(entry.status) === "REPEATING" && total > 0 && Number(e.progress) >= total) {
                 const key = "rewatch.finish." + Number(e.mediaId)
                 const existing = $store.get(key)
                 if (!existing || Date.now() - Number(existing.at || 0) > 60000) {
@@ -105,7 +105,7 @@ function init() {
 
         // This function runs inside the page (not in the plugin): it is sent to the page as text
         function eptClient() {
-                    var VERSION = "1.4.4"
+                    var VERSION = "1.4.5"
                     if (window.__eptClient === VERSION) return
                     if (typeof window.__eptDispose === "function") {
                         try {
@@ -827,7 +827,8 @@ function init() {
             const entry = collectionEntry(id)
             let media = mediaFor(id, entry)
             // The list copy of an anime can miss the airing info: ask for the full anime (remembered for 10 minutes)
-            if (media && !media.nextAiringEpisode && media.status !== "FINISHED" && media.status !== "CANCELLED") {
+            // (the status comes from the app as a special string object, so it is turned into plain text before comparing)
+            if (media && !media.nextAiringEpisode && String(media.status) !== "FINISHED" && String(media.status) !== "CANCELLED") {
                 const hit = mediaMemo["full." + id]
                 if (hit && Date.now() - hit.at < 10 * 60 * 1000) media = hit.media || media
                 else {
@@ -841,16 +842,17 @@ function init() {
             const progress = entry ? Number(entry.progress) || 0 : 0
             const total = media && media.episodes ? Number(media.episodes) : 0
             let aired = total || 9999
+            const mstatus = media && media.status ? String(media.status) : ""
             if (media) {
-                if (media.status === "NOT_YET_RELEASED") aired = 0
-                else if (media.status === "RELEASING" && media.nextAiringEpisode && media.nextAiringEpisode.episode) aired = media.nextAiringEpisode.episode - 1
+                if (mstatus === "NOT_YET_RELEASED") aired = 0
+                else if (mstatus === "RELEASING" && media.nextAiringEpisode && media.nextAiringEpisode.episode) aired = media.nextAiringEpisode.episode - 1
             }
             const next = status === "COMPLETED" ? 1 : progress + 1
             const title = media && media.title ? String(media.title.romaji || media.title.userPreferred || media.title.english || "") : ""
             return {
                 id: id, status: status, progress: progress, score: entry ? Number(entry.score) || 0 : 0,
                 repeat: entry ? Number(entry.repeat) || 0 : 0, total: total, aired: aired, next: next, title: title,
-                airingAt: media && (media.status === "RELEASING" || media.status === "NOT_YET_RELEASED") && media.nextAiringEpisode ? Number(media.nextAiringEpisode.airingAt) || 0 : 0,
+                airingAt: media && (mstatus === "RELEASING" || mstatus === "NOT_YET_RELEASED") && media.nextAiringEpisode ? Number(media.nextAiringEpisode.airingAt) || 0 : 0,
                 airingEp: media && media.nextAiringEpisode ? Number(media.nextAiringEpisode.episode) || 0 : 0,
             }
         }
@@ -1036,7 +1038,7 @@ function init() {
         // A rewatch starts when you finish episode 1 of an anime that is Completed
         function onEpisodeDone(mediaId, episode, total) {
             const entry = collectionEntry(mediaId)
-            if (!entry || entry.status !== "COMPLETED" || episode !== 1) return
+            if (!entry || String(entry.status) !== "COMPLETED" || episode !== 1) return
             if (!takeLock("start." + mediaId, 2 * 60 * 1000)) return
             const media = entry.media || {}
             const episodes = total || Number(media.episodes) || 0

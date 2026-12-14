@@ -78,6 +78,7 @@ Seanime ignores episodes you have already seen, so it never started or counted a
 
 ## Changelog
 
+- **1.4.5** - Fixed the releasing / not-yet-released detection: the anime status was compared in a way that never matched, so those anime were treated as already out and the messages never appeared. Also fixes "Up to date" on the Watch button.
 - **1.4.4** - The message for anime that are not released yet now sits under the "Not yet released" heading, in the same style as the finished one, and says "No date announced yet" when there is no date.
 - **1.4.3** - New message on anime that are not released yet ("No episodes have been released yet. Episode 1 in ..."). The releasing message reads "Episode N releases in ..." and now also shows when the anime list copy lacks airing info.
 - **1.4.2** - Removed the expand-button fullscreen option. The Preferences tab is now called Entry Page Tools.
