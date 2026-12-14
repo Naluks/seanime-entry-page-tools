@@ -9,7 +9,7 @@ Entry Page Tools adds a row of buttons to every anime page and fixes how Seanime
 ### On the anime page
 - **Watch / Continue** - starts the next episode in one click. The label follows your list: `Watch · Ep 1`, `Continue · Ep 5`, `Rewatch` (Completed), `Continue rewatch · Ep 5` (Rewatching) or `Up to date` (the next episode is not out yet). It presses Seanime's own episode card, so your auto-select profile and player settings are used exactly as if you had clicked the episode yourself.
 - **Pencil / +** - the AniList editor: status, score, progress, start and finish dates, total rewatches, custom lists and a bin to remove the anime from your list.
-- **Hide watched (eye)** - hides the episodes you already watched. It also works on completed anime. When every available episode is hidden, a message tells you: *"You watched every episode"* for finished anime, or *"You watched every available episode. Episode N releases in 2d 3h 4m 5s"* with a live countdown for airing ones. Anime that are not released yet show *"No episodes have been released yet. Episode 1 in ..."*.
+- **Hide watched (eye)** - hides the episodes you already watched. It also works on completed anime. When every available episode is hidden, a message tells you: *"You watched every episode"* for finished anime, or *"You watched every available episode. Episode N releases in 2d 3h 4m 5s"* with a live countdown for airing ones. Anime that are not released yet show *"No episodes have been released yet. Episode 1 in ..."* (or *"No date announced yet"*).
 - **Hide big cards** - hides the large episode cards at the top and keeps only the list.
 - **Newest first** - shows the newest episode first.
 
@@ -78,6 +78,7 @@ Seanime ignores episodes you have already seen, so it never started or counted a
 
 ## Changelog
 
+- **1.4.4** - The message for anime that are not released yet now sits under the "Not yet released" heading, in the same style as the finished one, and says "No date announced yet" when there is no date.
 - **1.4.3** - New message on anime that are not released yet ("No episodes have been released yet. Episode 1 in ..."). The releasing message reads "Episode N releases in ..." and now also shows when the anime list copy lacks airing info.
 - **1.4.2** - Removed the expand-button fullscreen option. The Preferences tab is now called Entry Page Tools.
 - **1.4.1** - The "watched every episode" message now sits right under the Auto-select row of the streaming tabs, where the episodes would be.

@@ -105,7 +105,7 @@ function init() {
 
         // This function runs inside the page (not in the plugin): it is sent to the page as text
         function eptClient() {
-                    var VERSION = "1.4.3"
+                    var VERSION = "1.4.4"
                     if (window.__eptClient === VERSION) return
                     if (typeof window.__eptDispose === "function") {
                         try {
@@ -481,6 +481,13 @@ function init() {
                                 var after = null
                                 // the streaming tabs: the message goes right under the Auto-select row, where the episodes would start
                                 if (!host) after = document.querySelector("[data-torrent-stream-page-content-actions-container],[data-debrid-stream-page-content-actions-container]")
+                                // anime that are not in the library show a "Not yet released" / "Not in your library" heading instead of the episodes
+                                if (!host && !after) {
+                                    var heads = document.querySelectorAll("h4,h5")
+                                    for (var hI = 0; hI < heads.length; hI++) {
+                                        if (/^\s*(Not yet released|Not in )/i.test(heads[hI].textContent || "")) { after = heads[hI]; break }
+                                    }
+                                }
                                 if (!host && !after) host = document.querySelector("[data-episode-section-stack]")
                                 if (!host && !after) {
                                     var card = document.querySelector("[data-episode-grid-item],[data-episode-card]")
@@ -500,7 +507,7 @@ function init() {
                             if (kind === "finished") html = "<b>You watched every episode.</b>"
                             else if (kind === "unreleased") {
                                 var at0 = Number(src.getAttribute("data-at")) || 0
-                                html = "<b>No episodes have been released yet.</b>" + (at0 ? " Episode " + (src.getAttribute("data-ep") || 1) + " in <b>" + fmtLeft(at0 - Date.now() / 1000) + "</b>" : " The release date has not been announced.")
+                                html = "<b>No episodes have been released yet.</b>" + (at0 ? " Episode " + (src.getAttribute("data-ep") || 1) + " in <b>" + fmtLeft(at0 - Date.now() / 1000) + "</b>" : " No date announced yet.")
                             }
                             else {
                                 var at = Number(src.getAttribute("data-at")) || 0
