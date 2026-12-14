@@ -105,7 +105,7 @@ function init() {
 
         // This function runs inside the page (not in the plugin): it is sent to the page as text
         function eptClient() {
-                    var VERSION = "1.2.0"
+                    var VERSION = "1.3.0"
                     if (window.__eptClient === VERSION) return
                     if (typeof window.__eptDispose === "function") {
                         try {
@@ -454,12 +454,164 @@ function init() {
                             })
                             return
                         }
-                        if (t.classList.contains("ept-off2")) return
                         ask("toggle", id, { key: act }, function () {})
                     }
                     document.addEventListener("click", onClick, true)
 
+                    // "You watched every episode" message (with a countdown while the anime is still airing)
+                    function fmtLeft(sec) {
+                        if (sec < 0) sec = 0
+                        var d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), x = Math.floor(sec % 60)
+                        var parts = []
+                        if (d) parts.push(d + "d")
+                        if (d || h) parts.push(h + "h")
+                        parts.push(m + "m")
+                        if (!d) parts.push(x + "s")
+                        return parts.join(" ")
+                    }
+                    function tickMsg() {
+                        try {
+                            var src = document.querySelector("[data-ept-msg]")
+                            var box = document.getElementById("ept-allwatched")
+                            if (!src) { if (box) box.remove(); return }
+                            if (!box) {
+                                var host = document.querySelector("[data-episode-list-stack]") || document.querySelector("[data-episode-section-stack]")
+                                if (!host) return
+                                box = document.createElement("div")
+                                box.id = "ept-allwatched"
+                                box.style.cssText = "padding:1.1rem 1.25rem;border-radius:.8rem;background:rgba(97,82,223,.14);border:1px solid rgba(97,82,223,.45);color:#e4e4e7;font-size:.95rem;line-height:1.5"
+                                host.insertBefore(box, host.firstChild)
+                            }
+                            var kind = src.getAttribute("data-kind")
+                            var html
+                            if (kind === "finished") html = "<b>You watched every episode.</b>"
+                            else {
+                                var at = Number(src.getAttribute("data-at")) || 0
+                                var ep = src.getAttribute("data-ep")
+                                var left = at ? at - Date.now() / 1000 : 0
+                                html = "<b>You watched every available episode.</b>" + (at ? " Next episode " + ep + " in <b>" + fmtLeft(left) + "</b>" : "")
+                            }
+                            if (box.innerHTML !== html) box.innerHTML = html
+                        } catch (e) {}
+                    }
+                    var msgTimer = setInterval(tickMsg, 1000)
+                    tickMsg()
+
+
+                    // ---- Skip opening / ending buttons of the native player: bigger, always on the right, Hayase-like, with settings in the player Preferences
+                    var SK = { size: 1, pos: "bottom-right", show: "always", offset: 7 }
+                    try { var sv = JSON.parse(localStorage.getItem("ept-skip") || "{}"); for (var k in sv) SK[k] = sv[k] } catch (e) {}
+                    function skSave() { try { localStorage.setItem("ept-skip", JSON.stringify(SK)) } catch (e) {} }
+                    var skStyle = document.createElement("style")
+                    skStyle.setAttribute("data-ept-style", "")
+                    document.head.appendChild(skStyle)
+                    var ARROW = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'><path d='M5 5v14l8-7zM13 5v14l8-7z'/></svg>\")"
+                    function skApply() {
+                        var pos = SK.pos === "middle-right" ? "top:50%!important;bottom:auto!important;margin-top:-1.4rem;" : SK.pos === "top-right" ? "top:6rem!important;bottom:auto!important;" : "bottom:" + Number(SK.offset) + "rem!important;top:auto!important;"
+                        var C = "[data-vc-element=\"skip-oped-button-container\"]"
+                        skStyle.textContent =
+                            C + "{display:block!important;left:auto!important;right:1.5rem!important;" + pos + "z-index:70!important;zoom:" + Number(SK.size) + ";animation:eptSkipIn .28s cubic-bezier(.2,.8,.2,1);transition:opacity .25s,transform .25s}" +
+                            "@keyframes eptSkipIn{from{opacity:0;transform:translateX(1.2rem)}to{opacity:1;transform:none}}" +
+                            C + " button{display:inline-flex!important;align-items:center;gap:.65rem;height:2.9rem;padding:0 1.25rem 0 1.1rem;border-radius:.75rem;" +
+                            "background:rgba(12,12,16,.72)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important;" +
+                            "backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);font-size:1rem!important;font-weight:700!important;letter-spacing:.01em;" +
+                            "box-shadow:0 8px 28px rgba(0,0,0,.55);transition:background .15s,transform .15s,border-color .15s}" +
+                            C + " button::before{content:\"\";width:1.05rem;height:1.05rem;background:" + ARROW + " center/contain no-repeat;flex:none}" +
+                            C + " button:hover{background:rgba(255,255,255,.92)!important;color:#0b0b0e!important;border-color:#fff!important;transform:scale(1.05)}" +
+                            C + " button:hover::before{filter:invert(1)}" +
+                            C + " button:active{transform:scale(.97)}" +
+                            (SK.show === "move" ? "html:not([data-ept-skip-active]) " + C + "{opacity:0!important;pointer-events:none!important}" : "")
+                    }
+                    var skTimer = null
+                    function skActivity() {
+                        document.documentElement.setAttribute("data-ept-skip-active", "")
+                        clearTimeout(skTimer)
+                        skTimer = setTimeout(function () { document.documentElement.removeAttribute("data-ept-skip-active") }, 3000)
+                    }
+                    document.addEventListener("mousemove", skActivity, true)
+                    document.addEventListener("keydown", skActivity, true)
+                    document.addEventListener("touchstart", skActivity, true)
+                    skApply()
+
+                    // a new tab in the player Preferences
+                    function skSelect(label, key, options, hint) {
+                        var wrap = document.createElement("div")
+                        wrap.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1rem;border:1px solid rgba(255,255,255,.1);border-radius:.7rem;background:rgba(255,255,255,.03)"
+                        var l = document.createElement("div")
+                        l.innerHTML = "<div style=\"font-weight:600;color:#e4e4e7\">" + label + "</div>" + (hint ? "<div style=\"font-size:.78rem;color:#a1a1aa\">" + hint + "</div>" : "")
+                        var sel = document.createElement("select")
+                        sel.style.cssText = "background:#000;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:.5rem;padding:.4rem .6rem;min-width:11rem;font:inherit"
+                        options.forEach(function (o) {
+                            var op = document.createElement("option")
+                            op.value = String(o[0]); op.textContent = o[1]; op.style.cssText = "background:#000;color:#fff"
+                            if (String(SK[key]) === String(o[0])) op.selected = true
+                            sel.appendChild(op)
+                        })
+                        sel.addEventListener("change", function () { SK[key] = key === "size" || key === "offset" ? Number(sel.value) : sel.value; skSave(); skApply(); skActivity() })
+                        wrap.appendChild(l); wrap.appendChild(sel)
+                        return wrap
+                    }
+                    function skPanel() {
+                        var p = document.createElement("div")
+                        p.setAttribute("data-ept-skip-panel", "")
+                        p.style.cssText = "display:flex;flex-direction:column;gap:.7rem;margin-top:1rem;max-width:42rem"
+                        p.appendChild(skSelect("Size", "size", [[0.85, "Small"], [1, "Medium"], [1.25, "Large"], [1.5, "Extra large"]]))
+                        p.appendChild(skSelect("Position", "pos", [["bottom-right", "Bottom right"], ["middle-right", "Right, middle"], ["top-right", "Top right"]]))
+                        p.appendChild(skSelect("Height from the bottom", "offset", [[5, "Low"], [7, "Normal"], [9, "High"], [12, "Higher"]], "Only for the bottom right position"))
+                        p.appendChild(skSelect("Visibility", "show", [["always", "Always show"], ["move", "Only when I move the mouse"]], "The skip buttons only appear during an opening or an ending"))
+                        var note = document.createElement("div")
+                        note.style.cssText = "font-size:.78rem;color:#a1a1aa"
+                        note.textContent = "These settings apply instantly. They come from the Entry Page Tools plugin."
+                        p.appendChild(note)
+                        return p
+                    }
+                    function skTabs() {
+                        try {
+                            var list = document.querySelector("[role=dialog] [role=tablist]")
+                            if (!list || list.textContent.indexOf("Keyboard Shortcuts") < 0 || list.querySelector("[data-ept-skip-tab]")) return
+                            var tabs = list.querySelectorAll("[role=tab]")
+                            var last = tabs[tabs.length - 1]
+                            if (!last) return
+                            var tab = last.cloneNode(true)
+                            tab.setAttribute("data-ept-skip-tab", "")
+                            tab.removeAttribute("id"); tab.removeAttribute("aria-controls")
+                            tab.setAttribute("data-state", "inactive"); tab.setAttribute("aria-selected", "false")
+                            tab.textContent = "Skip buttons"
+                            list.appendChild(tab)
+                            var hidden = null
+                            function close() {
+                                var pn = document.querySelector("[data-ept-skip-panel]")
+                                if (pn) pn.remove()
+                                if (hidden) { hidden.style.display = ""; hidden = null }
+                                tab.setAttribute("data-state", "inactive"); tab.setAttribute("aria-selected", "false")
+                            }
+                            list.addEventListener("mousedown", function (e) {
+                                if (!e.target.closest("[data-ept-skip-tab]")) close()
+                            }, true)
+                            tab.addEventListener("click", function (e) {
+                                e.preventDefault(); e.stopPropagation()
+                                if (document.querySelector("[data-ept-skip-panel]")) return
+                                Array.prototype.forEach.call(list.querySelectorAll("[role=tab]"), function (t) { if (t !== tab) { t.setAttribute("data-state", "inactive"); t.setAttribute("aria-selected", "false") } })
+                                tab.setAttribute("data-state", "active"); tab.setAttribute("aria-selected", "true")
+                                var cur = list.parentElement.querySelector("[role=tabpanel]:not([hidden])")
+                                if (cur) { cur.style.display = "none"; hidden = cur }
+                                list.insertAdjacentElement("afterend", skPanel())
+                            })
+                        } catch (e) {}
+                    }
+                    var skTabTimer = setInterval(skTabs, 600)
+
                     window.__eptDispose = function () {
+                        clearInterval(msgTimer)
+                        clearInterval(skTabTimer)
+                        document.removeEventListener("mousemove", skActivity, true)
+                        document.removeEventListener("keydown", skActivity, true)
+                        document.removeEventListener("touchstart", skActivity, true)
+                        skStyle.remove()
+                        Array.prototype.forEach.call(document.querySelectorAll("[data-ept-skip-tab],[data-ept-skip-panel]"), function (e) { e.remove() })
+                        document.documentElement.removeAttribute("data-ept-skip-active")
+                        var mb = document.getElementById("ept-allwatched")
+                        if (mb) mb.remove()
                         document.removeEventListener("click", onClick, true)
                         closeMenu()
                         style.remove()
@@ -484,9 +636,16 @@ function init() {
                 return fallback
             }
         }
-        const settings = Object.assign({ preload: true, hide: false, newest: false, nocards: false }, load("settings", {}))
+        const settings = Object.assign({ preload: false, hide: false, newest: false, nocards: false }, load("settings", {}))
         function saveSettings() {
             $storage.set("settings", settings)
+        }
+        // 1.3.0: this plugin's own preload started a second stream next to the player and could delay "next episode" and duplicate subtitles.
+        // It is off now (Seanime has its own preload setting); it stays off unless you turn it on again.
+        if (!load("preloadOffMigrated", false)) {
+            settings.preload = false
+            saveSettings()
+            $storage.set("preloadOffMigrated", true)
         }
 
         // ------------------------------------------------------------------ AniList helpers
@@ -605,6 +764,8 @@ function init() {
             return {
                 id: id, status: status, progress: progress, score: entry ? Number(entry.score) || 0 : 0,
                 repeat: entry ? Number(entry.repeat) || 0 : 0, total: total, aired: aired, next: next, title: title,
+                airingAt: media && media.status === "RELEASING" && media.nextAiringEpisode ? Number(media.nextAiringEpisode.airingAt) || 0 : 0,
+                airingEp: media && media.nextAiringEpisode ? Number(media.nextAiringEpisode.episode) || 0 : 0,
             }
         }
 
@@ -629,17 +790,24 @@ function init() {
             return "Watch · Ep 1"
         }
 
+        // How many episodes count as watched (all of them for a completed anime)
+        function watchedCount(i) {
+            if (i.status === "NONE" || i.status === "PLANNING") return 0
+            if (i.status === "COMPLETED") return Math.max(i.progress, i.total, i.aired < 9999 ? i.aired : 0)
+            return i.progress
+        }
+
         function barCss(i) {
             const base = "[data-media-id=\"" + i.id + "\"][data-progress-number=\""
             const cards = (n) => "[data-episode-card]" + base + n + "\"],[data-episode-grid-item]" + base + n + "\"]"
             const rules = []
-            const watchedUpTo = i.status === "COMPLETED" || i.status === "NONE" || i.status === "PLANNING" ? 0 : i.progress
+            const watchedUpTo = watchedCount(i)
             if (settings.hide && watchedUpTo > 0) {
                 const sel = []
                 for (let n = 1; n <= watchedUpTo; n++) sel.push(cards(n))
                 rules.push(sel.join(",") + "{display:none!important}")
             }
-            if (settings.nocards) rules.push("[data-episode-carousel]{display:none!important}")
+            if (settings.nocards) rules.push("[data-episode-carousel],.UI-Carousel__root:has([data-episode-card]){display:none!important}")
             if (settings.newest) {
                 const top = Math.max(i.total, i.aired < 9999 ? i.aired : 0, i.progress + 1, 1)
                 for (let n = 1; n <= top; n++) rules.push(cards(n) + "{order:" + (-n) + "}")
@@ -657,13 +825,16 @@ function init() {
             const upToDate = i.next > i.aired
             const on = (flag) => (flag ? " ept-on" : "")
             const listed = i.status !== "NONE"
-            const nothingToHide = !(i.status === "CURRENT" || i.status === "REPEATING" || i.status === "PAUSED" || i.status === "DROPPED") || i.progress <= 0
+            const w = watchedCount(i)
+            const allWatched = settings.hide && w > 0 && i.aired > 0 && (i.aired < 9999 || i.total > 0) && w >= (i.aired < 9999 ? i.aired : i.total)
+            const finishedShow = i.total > 0 && w >= i.total && !i.airingAt
+            const msg = allWatched ? "<span data-ept-msg data-kind=\"" + (finishedShow ? "finished" : "airing") + "\" data-at=\"" + i.airingAt + "\" data-ep=\"" + i.airingEp + "\" style=\"display:none\"></span>" : ""
             const editData = " data-id=\"" + i.id + "\" data-st=\"" + i.status + "\" data-pr=\"" + i.progress + "\" data-sc=\"" + i.score + "\" data-ti=\"" + esc(i.title) + "\""
-            return barCss(i)
+            return barCss(i) + msg
                 + "<div class=\"ept-btn ept-main" + (upToDate ? " ept-off" : "") + "\" data-ept-act=\"continue\" data-id=\"" + i.id + "\" data-ep=\"" + i.next + "\" title=\"" + (upToDate ? "No new episode to watch yet" : "Start the best torrent for episode " + i.next + " automatically") + "\">"
                 + ICON.play + "<span>" + esc(label(i)) + "</span></div>"
                 + "<div class=\"ept-btn ept-icon\" data-ept-act=\"edit\"" + editData + " title=\"" + (listed ? "Edit this anime on AniList" : "Add to my AniList") + "\">" + (listed ? ICON.edit : ICON.plus) + "</div>"
-                + "<div class=\"ept-btn ept-icon" + (nothingToHide ? " ept-off2" : on(settings.hide)) + "\" data-ept-act=\"hide\" data-id=\"" + i.id + "\" title=\"" + (nothingToHide ? "Nothing to hide: you have no watched episodes in progress (finished or not started)" : "Hide the episodes I already watched") + "\">" + ICON.hide + "</div>"
+                + "<div class=\"ept-btn ept-icon" + on(settings.hide) + "\" data-ept-act=\"hide\" data-id=\"" + i.id + "\" title=\"" + "Hide the episodes I already watched" + "\">" + ICON.hide + "</div>"
                 + "<div class=\"ept-btn ept-icon" + on(settings.nocards) + "\" data-ept-act=\"nocards\" data-id=\"" + i.id + "\" title=\"Hide the big episode cards at the top\">" + ICON.cards + "</div>"
                 + "<div class=\"ept-btn ept-icon" + on(settings.newest) + "\" data-ept-act=\"newest\" data-id=\"" + i.id + "\" title=\"Newest episode first\">" + ICON.sort + "</div>"
         }
@@ -1066,7 +1237,7 @@ function init() {
 
         tray.render(() => tray.stack([
             tray.text("Entry Page Tools", { style: { fontWeight: "700", fontSize: "1rem" } }),
-            tray.text("Preload the next episode while you watch (only when Seanime's own preload is off)", { style: { fontSize: "0.8rem", opacity: "0.7" } }),
+            tray.text("Preload the next episode from this plugin (off by default: use Seanime's own preload setting instead, this one can clash with the native player)", { style: { fontSize: "0.8rem", opacity: "0.7" } }),
             tray.select({ fieldRef: preloadRef, options: onOff, onChange: "ept-preload" }),
             tray.text("Hide watched episodes on the anime page", { style: { fontSize: "0.8rem", opacity: "0.7" } }),
             tray.select({ fieldRef: hideRef, options: onOff, onChange: "ept-hide" }),
