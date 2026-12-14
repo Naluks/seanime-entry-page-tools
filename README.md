@@ -78,6 +78,7 @@ Seanime ignores episodes you have already seen, so it never started or counted a
 
 ## Changelog
 
+- **1.4.3** - New message on anime that are not released yet ("No episodes have been released yet. Episode 1 in ..."). The releasing message reads "Episode N releases in ..." and now also shows when the anime list copy lacks airing info.
 - **1.4.2** - Removed the expand-button fullscreen option. The Preferences tab is now called Entry Page Tools.
 - **1.4.1** - The "watched every episode" message now sits right under the Auto-select row of the streaming tabs, where the episodes would be.
 - **1.4.0** - Fixed the "watched every episode" message not showing (streaming tabs). Skip buttons: chapter names (intro, opening, ending, credits...) are added to Seanime's skip list, new option to go fullscreen from the expand button (removed in 1.4.2). The plugin now heals itself if it stops responding.

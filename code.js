@@ -105,7 +105,7 @@ function init() {
 
         // This function runs inside the page (not in the plugin): it is sent to the page as text
         function eptClient() {
-                    var VERSION = "1.4.2"
+                    var VERSION = "1.4.3"
                     if (window.__eptClient === VERSION) return
                     if (typeof window.__eptDispose === "function") {
                         try {
@@ -498,11 +498,15 @@ function init() {
                             var kind = src.getAttribute("data-kind")
                             var html
                             if (kind === "finished") html = "<b>You watched every episode.</b>"
+                            else if (kind === "unreleased") {
+                                var at0 = Number(src.getAttribute("data-at")) || 0
+                                html = "<b>No episodes have been released yet.</b>" + (at0 ? " Episode " + (src.getAttribute("data-ep") || 1) + " in <b>" + fmtLeft(at0 - Date.now() / 1000) + "</b>" : " The release date has not been announced.")
+                            }
                             else {
                                 var at = Number(src.getAttribute("data-at")) || 0
                                 var ep = src.getAttribute("data-ep")
                                 var left = at ? at - Date.now() / 1000 : 0
-                                html = "<b>You watched every available episode.</b>" + (at ? " Next episode " + ep + " in <b>" + fmtLeft(left) + "</b>" : "")
+                                html = "<b>You watched every available episode.</b>" + (at ? " Episode " + ep + " releases in <b>" + fmtLeft(left) + "</b>" : "")
                             }
                             if (box.innerHTML !== html) box.innerHTML = html
                         } catch (e) {}
@@ -814,7 +818,18 @@ function init() {
 
         function info(id) {
             const entry = collectionEntry(id)
-            const media = mediaFor(id, entry)
+            let media = mediaFor(id, entry)
+            // The list copy of an anime can miss the airing info: ask for the full anime (remembered for 10 minutes)
+            if (media && !media.nextAiringEpisode && media.status !== "FINISHED" && media.status !== "CANCELLED") {
+                const hit = mediaMemo["full." + id]
+                if (hit && Date.now() - hit.at < 10 * 60 * 1000) media = hit.media || media
+                else {
+                    let full = null
+                    try { full = $anilist.getAnime(id) } catch (e) { full = null }
+                    mediaMemo["full." + id] = { at: Date.now(), media: full }
+                    if (full) media = full
+                }
+            }
             const status = entry && entry.status ? String(entry.status) : "NONE"
             const progress = entry ? Number(entry.progress) || 0 : 0
             const total = media && media.episodes ? Number(media.episodes) : 0
@@ -828,7 +843,7 @@ function init() {
             return {
                 id: id, status: status, progress: progress, score: entry ? Number(entry.score) || 0 : 0,
                 repeat: entry ? Number(entry.repeat) || 0 : 0, total: total, aired: aired, next: next, title: title,
-                airingAt: media && media.status === "RELEASING" && media.nextAiringEpisode ? Number(media.nextAiringEpisode.airingAt) || 0 : 0,
+                airingAt: media && (media.status === "RELEASING" || media.status === "NOT_YET_RELEASED") && media.nextAiringEpisode ? Number(media.nextAiringEpisode.airingAt) || 0 : 0,
                 airingEp: media && media.nextAiringEpisode ? Number(media.nextAiringEpisode.episode) || 0 : 0,
             }
         }
@@ -892,7 +907,8 @@ function init() {
             const w = watchedCount(i)
             const allWatched = settings.hide && w > 0 && i.aired > 0 && (i.aired < 9999 || i.total > 0) && w >= (i.aired < 9999 ? i.aired : i.total)
             const finishedShow = i.total > 0 && w >= i.total && !i.airingAt
-            const msg = allWatched ? "<span data-ept-msg data-kind=\"" + (finishedShow ? "finished" : "airing") + "\" data-at=\"" + i.airingAt + "\" data-ep=\"" + i.airingEp + "\" style=\"display:none\"></span>" : ""
+            const unreleased = i.aired === 0
+            const msg = (allWatched || unreleased) ? "<span data-ept-msg data-kind=\"" + (unreleased ? "unreleased" : finishedShow ? "finished" : "airing") + "\" data-at=\"" + i.airingAt + "\" data-ep=\"" + i.airingEp + "\" style=\"display:none\"></span>" : ""
             const editData = " data-id=\"" + i.id + "\" data-st=\"" + i.status + "\" data-pr=\"" + i.progress + "\" data-sc=\"" + i.score + "\" data-ti=\"" + esc(i.title) + "\""
             return barCss(i) + msg
                 + "<div class=\"ept-btn ept-main" + (upToDate ? " ept-off" : "") + "\" data-ept-act=\"continue\" data-id=\"" + i.id + "\" data-ep=\"" + i.next + "\" title=\"" + (upToDate ? "No new episode to watch yet" : "Start the best torrent for episode " + i.next + " automatically") + "\">"
