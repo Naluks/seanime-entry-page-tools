@@ -105,7 +105,7 @@ function init() {
 
         // This function runs inside the page (not in the plugin): it is sent to the page as text
         function eptClient() {
-                    var VERSION = "1.4.1"
+                    var VERSION = "1.4.2"
                     if (window.__eptClient === VERSION) return
                     if (typeof window.__eptDispose === "function") {
                         try {
@@ -513,7 +513,7 @@ function init() {
 
                     // ---- Skip opening / ending buttons of the native player: bigger, always on the right, Hayase-like, with settings in the player Preferences
                     var DEFAULT_PAT = "^intro,intro$,opening,^op\\d*\\b,ending,^ed\\d*\\b,outro,credits,recap"
-                    var SK = { size: 1, pos: "bottom-right", show: "always", offset: 7, chap: "on", pat: DEFAULT_PAT, managed: "", fs: "off" }
+                    var SK = { size: 1, pos: "bottom-right", show: "always", offset: 7, chap: "on", pat: DEFAULT_PAT, managed: "" }
                     try { var sv = JSON.parse(localStorage.getItem("ept-skip") || "{}"); for (var k in sv) SK[k] = sv[k] } catch (e) {}
                     function skSave() { try { localStorage.setItem("ept-skip", JSON.stringify(SK)) } catch (e) {} }
                     var skStyle = document.createElement("style")
@@ -576,24 +576,6 @@ function init() {
                     var chapTimer = setInterval(skChapters, 4000)
                     skChapters()
 
-                    // The expand button of the mini player goes straight to fullscreen
-                    function onExpand(e) {
-                        try {
-                            if (SK.fs !== "on") return
-                            var t = e.target && e.target.closest ? e.target.closest("[data-vc-element=\"floating-button-expand\"]") : null
-                            if (!t) return
-                            var tries = 0
-                            var go = function () {
-                                tries++
-                                if (document.fullscreenElement) return
-                                var c = document.querySelector("[data-vc-element=\"container\"]")
-                                if (c && c.requestFullscreen) { c.requestFullscreen().catch(function () { if (tries < 6) setTimeout(go, 150) }) }
-                                else if (tries < 6) setTimeout(go, 150)
-                            }
-                            setTimeout(go, 120)
-                        } catch (er) {}
-                    }
-                    document.addEventListener("click", onExpand, true)
 
                     // a new tab in the player Preferences
                     function skSelect(label, key, options, hint) {
@@ -640,7 +622,6 @@ function init() {
                         p.appendChild(skSelect("Visibility", "show", [["always", "Always show"], ["move", "Only when I move the mouse"]], "The skip buttons only appear during an opening or an ending"))
                         p.appendChild(skSelect("Find skippable chapters by name", "chap", [["on", "On"], ["off", "Off"]], "Adds the names below to Seanime's own skip list (General tab: Extra Chapters to Skip). Only works for videos that have chapters."))
                         p.appendChild(skText("Chapter names to skip", "pat", "Comma separated, each one is a regex that ignores capital letters"))
-                        p.appendChild(skSelect("Expand button goes fullscreen", "fs", [["off", "Off"], ["on", "On"]], "When you press the expand button of the mini player, the video opens in fullscreen"))
                         var note = document.createElement("div")
                         note.style.cssText = "font-size:.78rem;color:#a1a1aa"
                         note.textContent = "These settings apply instantly. They come from the Entry Page Tools plugin."
@@ -658,7 +639,7 @@ function init() {
                             tab.setAttribute("data-ept-skip-tab", "")
                             tab.removeAttribute("id"); tab.removeAttribute("aria-controls")
                             tab.setAttribute("data-state", "inactive"); tab.setAttribute("aria-selected", "false")
-                            tab.textContent = "Skip & fullscreen"
+                            tab.textContent = "Entry Page Tools"
                             list.appendChild(tab)
                             var hidden = null
                             function close() {
@@ -687,7 +668,6 @@ function init() {
                         clearInterval(msgTimer)
                         clearInterval(skTabTimer)
                         clearInterval(chapTimer)
-                        document.removeEventListener("click", onExpand, true)
                         document.removeEventListener("mousemove", skActivity, true)
                         document.removeEventListener("keydown", skActivity, true)
                         document.removeEventListener("touchstart", skActivity, true)
