@@ -1,43 +1,97 @@
-# Entry Page Tools for Seanime
+# Entry Page Tools
 
-Adds four buttons to the row of buttons on an anime's page, and fixes how Seanime handles rewatches.
+> One-click watching, an AniList editor, smarter episode lists and big skip buttons, right on the anime page.
 
-## The buttons
+Entry Page Tools adds a row of buttons to every anime page and fixes how Seanime handles rewatches. It also gives the native player big, easy-to-see **Skip opening / Skip ending** buttons.
 
-- **Watch / Continue** - one click starts the next episode. The label follows your list:
-  `Watch · Ep 1`, `Continue · Ep 5`, `Rewatch` (Completed), `Continue rewatch · Ep 5` (Rewatching) or `Up to date` (the next episode is not out yet).
-  It plays the file from your library if you have one, otherwise it starts a torrent stream (or a debrid stream) and **auto-picks the torrent** with the Auto-select profile you set in Seanime.
-- **Pencil / +** - the AniList entry menu: status, score, progress, start and finish dates, total rewatches, custom lists, and a bin to remove the anime from your list.
-- **Eye** - hides the episodes you already watched on the anime page (a Completed anime is never hidden, since you have not started a rewatch).
-- **Sort** - shows the newest episode first.
+## Features
 
-## Preload the next episode
+### On the anime page
+- **Watch / Continue** - starts the next episode in one click. The label follows your list: `Watch · Ep 1`, `Continue · Ep 5`, `Rewatch` (Completed), `Continue rewatch · Ep 5` (Rewatching) or `Up to date` (the next episode is not out yet). It presses Seanime's own episode card, so your auto-select profile and player settings are used exactly as if you had clicked the episode yourself.
+- **Pencil / +** - the AniList editor: status, score, progress, start and finish dates, total rewatches, custom lists and a bin to remove the anime from your list.
+- **Hide watched (eye)** - hides the episodes you already watched. It also works on completed anime. When every available episode is hidden, a message tells you: *"You watched every episode"* for finished anime, or *"You watched every available episode. Next episode N in 2d 3h 4m 5s"* with a live countdown for airing ones.
+- **Hide big cards** - hides the large episode cards at the top and keeps only the list.
+- **Newest first** - shows the newest episode first.
 
-When you watch a torrent stream from here, the plugin starts preparing the next episode when you pass the halfway point. If Seanime's own "preload next stream" setting is already on, the plugin does nothing so the work is not done twice. Turn this on or off in the plugin tray.
+### Rewatches that finally count
+Seanime ignores episodes you have already seen, so it never started or counted a rewatch. This plugin does:
+1. Finish **episode 1** of a **Completed** anime: AniList becomes **Repeating** (progress 1). The page says **Rewatching**.
+2. Finish the **last episode**: it is marked Completed as usual and AniList's **rewatch counter goes up by one**.
 
-## Rewatches
+### Skip buttons for the native player
+- Seanime's *Skip opening* and *Skip ending* buttons are restyled: a glass pill with an arrow icon, both on the **right side** of the screen, also visible in fullscreen.
+- A new **Skip buttons** tab in the player's **Preferences** lets you choose the size, the position (bottom right, right middle, top right), the height from the bottom and the visibility (**always** or **only when the mouse moves**). Changes apply instantly.
 
-Seanime never updates the progress of an episode you have already seen, so it never started a rewatch and never counted one on AniList. This plugin does:
+## Requirements
 
-1. You finish **episode 1** of an anime that is **Completed** -> AniList status becomes **Repeating**, progress 1. (A single-episode anime or movie just gets +1 rewatch.)
-2. The page shows **Rewatching** instead of "Repeating".
-3. You finish the **last episode** -> Seanime marks it Completed as usual and the plugin adds **+1 to AniList's rewatch counter**.
+- **Seanime 3.x** with plugin support (developed and tested on 3.10).
+- A **Torrent streaming** or **debrid** service set up in Seanime for the Watch / Continue button to stream (files in your library play directly).
+- An **AniList account** logged in to Seanime for the editor and rewatch counting.
+- *Enable watch history* turned on in Seanime's settings (recommended, it is used to detect finished episodes).
 
-[Check Watched Episodes](https://github.com/Naluks/check-watched-episodes) 1.5.0 or newer clears and re-checks the green marks for the rewatch. If you install both, each step still happens once.
+## Recommended companions
+
+- [Check Watched Episodes](https://github.com/Naluks/check-watched-episodes) 1.5.0 or newer: it clears and re-checks the green marks when a rewatch starts. If you install both, every step still happens only once.
+- [Recently Watched](https://github.com/Naluks/Recently-watched-seanime): the home row.
+
+## Installation
+
+1. In Seanime, open **Extensions**.
+2. Click **Add extension** and paste this manifest URL:
+
+   ```
+   https://raw.githubusercontent.com/Naluks/seanime-entry-page-tools/main/entry-page-tools.json
+   ```
+
+3. Click **Find**, then **Install**.
+4. Open the plugin's permission prompt and **grant every permission** it lists (see [Permissions](#permissions) for why each one is needed).
+5. Reload the page (**Ctrl+R**) so the plugin starts.
+
+**Updating:** Seanime may not update plugins that use the script permission by itself. If a new version is not picked up, remove the plugin and add it again with the same URL, then reload and grant the permissions again.
 
 ## Permissions
 
-`storage`, `anilist`, `database`, `anilist-token` (the AniList menu uses your token to save dates, rewatches and custom lists), `playback`, network access to your own Seanime server (to read the torrent streaming setting) and the `dom-script-manipulation` flag (needed for the buttons and the menu).
+| Permission | Why it is needed |
+| --- | --- |
+| `storage` | Remembers your button settings. |
+| `anilist` | Reads your list and the episode information. |
+| `database`, `anilist-token` | The editor and the rewatch counter save dates, rewatches and custom lists to AniList with the token Seanime already holds. The token is never shown or stored by the plugin. |
+| `playback` | Detects when an episode finishes, for rewatches. |
+| Network access to `127.0.0.1` / `localhost` only | Reads your own Seanime server's torrent streaming setting. |
+| `dom-script-manipulation` (unsafe flag) | Runs a small script inside Seanime's page. This is how the plugin adds buttons and handles clicks instantly. Seanime shows a warning for this flag and turns off auto-update for the plugin. |
 
-After installing or updating, grant the permissions and reload the page (Ctrl+R).
+## How to use it
+
+1. Open any anime page. The buttons appear in the row under the title.
+2. Click **Watch / Continue** to start the next episode.
+3. Use the plugin tray (the plugin icon in Seanime's side bar) to switch options on or off: hide watched, newest first, hide big cards and the optional preload.
+4. In the player, open **Preferences** and choose the new **Skip buttons** tab to tune the skip buttons.
 
 ## Good to know
 
-- Starting streams needs Torrent streaming or a debrid service set up in Seanime. With neither, you get a message instead.
-- The hide / newest first options use the markup of Seanime's episode cards; a big Seanime redesign could need a selector update.
+- The *Hide watched*, *Hide big cards* and *Newest first* options rely on the markup of Seanime's episode cards. A large Seanime redesign may need an update.
+- This plugin's own **preload of the next episode is off by default**. It could start a second stream next to the native player and delay the next episode or duplicate subtitles. Prefer Seanime's own *Preload next stream* setting.
+- The skip buttons only appear when the video has opening or ending chapters (or matching chapter names, see Seanime's player preferences).
 
 ## Changelog
 
-- 1.1.0: Watch/Continue now presses Seanime's own episode card, so your native auto-select and player settings apply. Rewatches start from the watch history (85% played), so Hide watched works on rewatches.
-- 1.2.0: Watch/Continue presses the inner click area of Seanime's episode rows too. The Hide watched button is greyed out when there is nothing to hide (completed or not started). New button and tray option to hide the big episode cards.
-- 1.3.0: Fixed the big-cards button for the torrent streaming tab. Hide watched now works for completed anime too, and shows "You watched every episode" (or "every available episode" with a countdown to the next one). New Skip opening/ending buttons for the native player: right side, glass style, with a Skip buttons tab in the player Preferences (size, position, visibility). This plugin's own preload is now off by default: it ran a second stream next to the native player and could delay the next episode and duplicate subtitles.
+- **1.3.0** - Big-cards button fixed for the torrent streaming tab. Hide watched works on completed anime and shows the "watched every episode" message. New skip buttons and their Preferences tab. Own preload off by default.
+- **1.2.0** - Watch/Continue works on the episode rows too. New hide-big-cards option.
+- **1.1.0** - Watch/Continue presses Seanime's native episode card. Rewatches start from the watch history.
+- **1.0.0** - First release.
+
+## More plugins by Naluks
+
+| Plugin | What it does |
+| --- | --- |
+| [Sequel Alert](https://github.com/Naluks/seanime-sequel-alert) | Never miss the sequel of an anime you finished |
+| [Planning Watch](https://github.com/Naluks/seanime-planning-watch) | A page that reminds you what to start and what to resume |
+| [Studio Follow](https://github.com/Naluks/seanime-studio-follow) | Follow studios and staff, browse everything they made |
+| [For You](https://github.com/Naluks/seanime-for-you) | Personal recommendations from your highest rated anime |
+| [Check Watched Episodes](https://github.com/Naluks/check-watched-episodes) | Green "Watched" marks on the episodes you finished |
+| [Exclude Anime on List](https://github.com/Naluks/Remove-anime-already-on-list) | Hide anime you already have from Home carousels |
+| [Recently Watched](https://github.com/Naluks/Recently-watched-seanime) | A "Recently watched" row on your Home screen |
+| [Hover Redesign](https://github.com/Naluks/seanime-hover-redesign) | A cleaner hover card on every poster |
+
+---
+Made by [Naluks](https://github.com/Naluks). Found a bug or have an idea? [Open an issue](https://github.com/Naluks/seanime-entry-page-tools/issues).
