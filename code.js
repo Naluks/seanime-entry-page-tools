@@ -105,7 +105,7 @@ function init() {
 
         // This function runs inside the page (not in the plugin): it is sent to the page as text
         function eptClient() {
-                    var VERSION = "1.4.0"
+                    var VERSION = "1.4.1"
                     if (window.__eptClient === VERSION) return
                     if (typeof window.__eptDispose === "function") {
                         try {
@@ -476,18 +476,23 @@ function init() {
                             if (!src) { if (box) box.remove(); return }
                             if (!box) {
                                 // The library episode list has its own stack; the torrent / debrid streaming tabs do not, so fall back to the episode cards, then to the button row
-                                var host = document.querySelector("[data-episode-list-stack]") || document.querySelector("[data-episode-section-stack]")
+                                var host = document.querySelector("[data-episode-list-stack]")
                                 var before = null
-                                if (!host) {
+                                var after = null
+                                // the streaming tabs: the message goes right under the Auto-select row, where the episodes would start
+                                if (!host) after = document.querySelector("[data-torrent-stream-page-content-actions-container],[data-debrid-stream-page-content-actions-container]")
+                                if (!host && !after) host = document.querySelector("[data-episode-section-stack]")
+                                if (!host && !after) {
                                     var card = document.querySelector("[data-episode-grid-item],[data-episode-card]")
                                     if (card && card.parentElement && card.parentElement.parentElement) { host = card.parentElement.parentElement; before = card.parentElement }
                                 }
                                 var row = document.querySelector("[data-ept-bar]")
-                                if (!host && !row) return
+                                if (!host && !after && !row) return
                                 box = document.createElement("div")
                                 box.id = "ept-allwatched"
                                 box.style.cssText = "padding:1.1rem 1.25rem;border-radius:.8rem;background:rgba(97,82,223,.14);border:1px solid rgba(97,82,223,.45);color:#e4e4e7;font-size:.95rem;line-height:1.5;margin:.75rem 0"
-                                if (host) host.insertBefore(box, before || host.firstChild)
+                                if (after) after.insertAdjacentElement("afterend", box)
+                                else if (host) host.insertBefore(box, before || host.firstChild)
                                 else (row.closest("[data-anime-meta-section-buttons-row]") || row).insertAdjacentElement("afterend", box)
                             }
                             var kind = src.getAttribute("data-kind")

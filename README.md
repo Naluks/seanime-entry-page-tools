@@ -79,6 +79,7 @@ Seanime ignores episodes you have already seen, so it never started or counted a
 
 ## Changelog
 
+- **1.4.1** - The "watched every episode" message now sits right under the Auto-select row of the streaming tabs, where the episodes would be.
 - **1.4.0** - Fixed the "watched every episode" message not showing (streaming tabs). Skip buttons: chapter names (intro, opening, ending, credits...) are added to Seanime's skip list, new option to go fullscreen from the expand button, tab renamed to Skip & fullscreen. The plugin now heals itself if it stops responding.
 - **1.3.0** - Big-cards button fixed for the torrent streaming tab. Hide watched works on completed anime and shows the "watched every episode" message. New skip buttons and their Preferences tab. Own preload off by default.
 - **1.2.0** - Watch/Continue works on the episode rows too. New hide-big-cards option.
