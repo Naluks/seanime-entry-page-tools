@@ -19,8 +19,10 @@ Seanime ignores episodes you have already seen, so it never started or counted a
 2. Finish the **last episode**: it is marked Completed as usual and AniList's **rewatch counter goes up by one**.
 
 ### Skip buttons for the native player
+- **Chapter names are detected for you.** Seanime only skips a few chapter names by default, so the plugin adds *intro, opening, op, ending, ed, outro, credits, recap* to Seanime's own **Extra Chapters to Skip** list (you can edit or switch this off).
 - Seanime's *Skip opening* and *Skip ending* buttons are restyled: a glass pill with an arrow icon, both on the **right side** of the screen, also visible in fullscreen.
-- A new **Skip buttons** tab in the player's **Preferences** lets you choose the size, the position (bottom right, right middle, top right), the height from the bottom and the visibility (**always** or **only when the mouse moves**). Changes apply instantly.
+- A new **Skip & fullscreen** tab in the player's **Preferences** lets you choose the size, the position (bottom right, right middle, top right), the height from the bottom, the visibility (**always** or **only when the mouse moves**), the chapter names to skip, and **Expand button goes fullscreen**. Changes apply instantly.
+- With **Expand button goes fullscreen** on, pressing the expand button of the mini player opens the video in fullscreen right away.
 
 ## Requirements
 
@@ -65,16 +67,19 @@ Seanime ignores episodes you have already seen, so it never started or counted a
 1. Open any anime page. The buttons appear in the row under the title.
 2. Click **Watch / Continue** to start the next episode.
 3. Use the plugin tray (the plugin icon in Seanime's side bar) to switch options on or off: hide watched, newest first, hide big cards and the optional preload.
-4. In the player, open **Preferences** and choose the new **Skip buttons** tab to tune the skip buttons.
+4. In the player, open **Preferences** and choose the new **Skip & fullscreen** tab to tune the skip buttons.
 
 ## Good to know
 
 - The *Hide watched*, *Hide big cards* and *Newest first* options rely on the markup of Seanime's episode cards. A large Seanime redesign may need an update.
 - This plugin's own **preload of the next episode is off by default**. It could start a second stream next to the native player and delay the next episode or duplicate subtitles. Prefer Seanime's own *Preload next stream* setting.
-- The skip buttons only appear when the video has opening or ending chapters (or matching chapter names, see Seanime's player preferences).
+- The skip buttons only appear when the video file has **chapters** with names that match the list. Videos without chapters have nothing to skip to.
+- The plugin recovers by itself if the page reloads or a page request gets stuck.
+- The "You watched every episode" message also shows on the streaming tabs.
 
 ## Changelog
 
+- **1.4.0** - Fixed the "watched every episode" message not showing (streaming tabs). Skip buttons: chapter names (intro, opening, ending, credits...) are added to Seanime's skip list, new option to go fullscreen from the expand button, tab renamed to Skip & fullscreen. The plugin now heals itself if it stops responding.
 - **1.3.0** - Big-cards button fixed for the torrent streaming tab. Hide watched works on completed anime and shows the "watched every episode" message. New skip buttons and their Preferences tab. Own preload off by default.
 - **1.2.0** - Watch/Continue works on the episode rows too. New hide-big-cards option.
 - **1.1.0** - Watch/Continue presses Seanime's native episode card. Rewatches start from the watch history.

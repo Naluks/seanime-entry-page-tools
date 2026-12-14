@@ -105,7 +105,7 @@ function init() {
 
         // This function runs inside the page (not in the plugin): it is sent to the page as text
         function eptClient() {
-                    var VERSION = "1.3.0"
+                    var VERSION = "1.4.0"
                     if (window.__eptClient === VERSION) return
                     if (typeof window.__eptDispose === "function") {
                         try {
@@ -475,12 +475,20 @@ function init() {
                             var box = document.getElementById("ept-allwatched")
                             if (!src) { if (box) box.remove(); return }
                             if (!box) {
+                                // The library episode list has its own stack; the torrent / debrid streaming tabs do not, so fall back to the episode cards, then to the button row
                                 var host = document.querySelector("[data-episode-list-stack]") || document.querySelector("[data-episode-section-stack]")
-                                if (!host) return
+                                var before = null
+                                if (!host) {
+                                    var card = document.querySelector("[data-episode-grid-item],[data-episode-card]")
+                                    if (card && card.parentElement && card.parentElement.parentElement) { host = card.parentElement.parentElement; before = card.parentElement }
+                                }
+                                var row = document.querySelector("[data-ept-bar]")
+                                if (!host && !row) return
                                 box = document.createElement("div")
                                 box.id = "ept-allwatched"
-                                box.style.cssText = "padding:1.1rem 1.25rem;border-radius:.8rem;background:rgba(97,82,223,.14);border:1px solid rgba(97,82,223,.45);color:#e4e4e7;font-size:.95rem;line-height:1.5"
-                                host.insertBefore(box, host.firstChild)
+                                box.style.cssText = "padding:1.1rem 1.25rem;border-radius:.8rem;background:rgba(97,82,223,.14);border:1px solid rgba(97,82,223,.45);color:#e4e4e7;font-size:.95rem;line-height:1.5;margin:.75rem 0"
+                                if (host) host.insertBefore(box, before || host.firstChild)
+                                else (row.closest("[data-anime-meta-section-buttons-row]") || row).insertAdjacentElement("afterend", box)
                             }
                             var kind = src.getAttribute("data-kind")
                             var html
@@ -499,7 +507,8 @@ function init() {
 
 
                     // ---- Skip opening / ending buttons of the native player: bigger, always on the right, Hayase-like, with settings in the player Preferences
-                    var SK = { size: 1, pos: "bottom-right", show: "always", offset: 7 }
+                    var DEFAULT_PAT = "^intro,intro$,opening,^op\\d*\\b,ending,^ed\\d*\\b,outro,credits,recap"
+                    var SK = { size: 1, pos: "bottom-right", show: "always", offset: 7, chap: "on", pat: DEFAULT_PAT, managed: "", fs: "off" }
                     try { var sv = JSON.parse(localStorage.getItem("ept-skip") || "{}"); for (var k in sv) SK[k] = sv[k] } catch (e) {}
                     function skSave() { try { localStorage.setItem("ept-skip", JSON.stringify(SK)) } catch (e) {} }
                     var skStyle = document.createElement("style")
@@ -533,6 +542,54 @@ function init() {
                     document.addEventListener("touchstart", skActivity, true)
                     skApply()
 
+                    // Chapter names to skip: Seanime only skips a few names by default, so the broader list is added to its own "Extra Chapters to Skip" setting
+                    var PREF_KEY = "sea-media-core-preferences"
+                    function skChapters() {
+                        try {
+                            var raw = localStorage.getItem(PREF_KEY)
+                            if (!raw) return
+                            var prefs = JSON.parse(raw)
+                            if (!prefs || typeof prefs !== "object") return
+                            var cur = String(prefs.skipPatterns || "").split(",").map(function (x) { return x.trim() }).filter(Boolean)
+                            var old = String(SK.managed || "").split(",").map(function (x) { return x.trim() }).filter(Boolean)
+                            var next = cur.filter(function (x) { return old.indexOf(x) < 0 })
+                            var mine = SK.chap === "on" ? String(SK.pat || "").split(",").map(function (x) { return x.trim() }).filter(Boolean) : []
+                            mine = mine.filter(function (x) { try { new RegExp(x, "i"); return true } catch (e) { return false } })
+                            mine.forEach(function (x) { if (next.indexOf(x) < 0) next.push(x) })
+                            var text = next.join(",")
+                            var managed = mine.join(",")
+                            if (text === String(prefs.skipPatterns || "") && managed === String(SK.managed || "")) return
+                            prefs.skipPatterns = text
+                            var json = JSON.stringify(prefs)
+                            localStorage.setItem(PREF_KEY, json)
+                            SK.managed = managed
+                            skSave()
+                            // tell the player (it listens to this event for changes made elsewhere)
+                            window.dispatchEvent(new StorageEvent("storage", { key: PREF_KEY, newValue: json, storageArea: localStorage }))
+                        } catch (e) {}
+                    }
+                    var chapTimer = setInterval(skChapters, 4000)
+                    skChapters()
+
+                    // The expand button of the mini player goes straight to fullscreen
+                    function onExpand(e) {
+                        try {
+                            if (SK.fs !== "on") return
+                            var t = e.target && e.target.closest ? e.target.closest("[data-vc-element=\"floating-button-expand\"]") : null
+                            if (!t) return
+                            var tries = 0
+                            var go = function () {
+                                tries++
+                                if (document.fullscreenElement) return
+                                var c = document.querySelector("[data-vc-element=\"container\"]")
+                                if (c && c.requestFullscreen) { c.requestFullscreen().catch(function () { if (tries < 6) setTimeout(go, 150) }) }
+                                else if (tries < 6) setTimeout(go, 150)
+                            }
+                            setTimeout(go, 120)
+                        } catch (er) {}
+                    }
+                    document.addEventListener("click", onExpand, true)
+
                     // a new tab in the player Preferences
                     function skSelect(label, key, options, hint) {
                         var wrap = document.createElement("div")
@@ -547,8 +604,25 @@ function init() {
                             if (String(SK[key]) === String(o[0])) op.selected = true
                             sel.appendChild(op)
                         })
-                        sel.addEventListener("change", function () { SK[key] = key === "size" || key === "offset" ? Number(sel.value) : sel.value; skSave(); skApply(); skActivity() })
+                        sel.addEventListener("change", function () { SK[key] = key === "size" || key === "offset" ? Number(sel.value) : sel.value; skSave(); skApply(); skChapters(); skActivity() })
                         wrap.appendChild(l); wrap.appendChild(sel)
+                        return wrap
+                    }
+                    function skText(label, key, hint) {
+                        var wrap = document.createElement("div")
+                        wrap.style.cssText = "display:flex;flex-direction:column;gap:.5rem;padding:.8rem 1rem;border:1px solid rgba(255,255,255,.1);border-radius:.7rem;background:rgba(255,255,255,.03)"
+                        var l = document.createElement("div")
+                        l.innerHTML = "<div style=\"font-weight:600;color:#e4e4e7\">" + label + "</div>" + (hint ? "<div style=\"font-size:.78rem;color:#a1a1aa\">" + hint + "</div>" : "")
+                        var inp = document.createElement("input")
+                        inp.type = "text"
+                        inp.value = String(SK[key] || "")
+                        inp.style.cssText = "background:#000;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:.5rem;padding:.45rem .6rem;font:inherit;width:100%"
+                        inp.addEventListener("change", function () { SK[key] = inp.value.trim() || DEFAULT_PAT; inp.value = SK[key]; skSave(); skChapters() })
+                        var reset = document.createElement("div")
+                        reset.textContent = "Reset to the default list"
+                        reset.style.cssText = "font-size:.78rem;color:#a5b4fc;cursor:pointer;width:fit-content"
+                        reset.addEventListener("click", function () { SK[key] = DEFAULT_PAT; inp.value = DEFAULT_PAT; skSave(); skChapters() })
+                        wrap.appendChild(l); wrap.appendChild(inp); wrap.appendChild(reset)
                         return wrap
                     }
                     function skPanel() {
@@ -559,6 +633,9 @@ function init() {
                         p.appendChild(skSelect("Position", "pos", [["bottom-right", "Bottom right"], ["middle-right", "Right, middle"], ["top-right", "Top right"]]))
                         p.appendChild(skSelect("Height from the bottom", "offset", [[5, "Low"], [7, "Normal"], [9, "High"], [12, "Higher"]], "Only for the bottom right position"))
                         p.appendChild(skSelect("Visibility", "show", [["always", "Always show"], ["move", "Only when I move the mouse"]], "The skip buttons only appear during an opening or an ending"))
+                        p.appendChild(skSelect("Find skippable chapters by name", "chap", [["on", "On"], ["off", "Off"]], "Adds the names below to Seanime's own skip list (General tab: Extra Chapters to Skip). Only works for videos that have chapters."))
+                        p.appendChild(skText("Chapter names to skip", "pat", "Comma separated, each one is a regex that ignores capital letters"))
+                        p.appendChild(skSelect("Expand button goes fullscreen", "fs", [["off", "Off"], ["on", "On"]], "When you press the expand button of the mini player, the video opens in fullscreen"))
                         var note = document.createElement("div")
                         note.style.cssText = "font-size:.78rem;color:#a1a1aa"
                         note.textContent = "These settings apply instantly. They come from the Entry Page Tools plugin."
@@ -576,7 +653,7 @@ function init() {
                             tab.setAttribute("data-ept-skip-tab", "")
                             tab.removeAttribute("id"); tab.removeAttribute("aria-controls")
                             tab.setAttribute("data-state", "inactive"); tab.setAttribute("aria-selected", "false")
-                            tab.textContent = "Skip buttons"
+                            tab.textContent = "Skip & fullscreen"
                             list.appendChild(tab)
                             var hidden = null
                             function close() {
@@ -604,6 +681,8 @@ function init() {
                     window.__eptDispose = function () {
                         clearInterval(msgTimer)
                         clearInterval(skTabTimer)
+                        clearInterval(chapTimer)
+                        document.removeEventListener("click", onExpand, true)
                         document.removeEventListener("mousemove", skActivity, true)
                         document.removeEventListener("keydown", skActivity, true)
                         document.removeEventListener("touchstart", skActivity, true)
@@ -863,11 +942,12 @@ function init() {
             rendering = true
             renderStarted = Date.now()
             try {
-                const row = await ctx.dom.queryOne(ROW)
-                if (!row) return
+                const row = await within(ctx.dom.queryOne(ROW), 3000)
+                if (!row || row === TIMEOUT) return
                 const i = info(id)
                 const sig = JSON.stringify([i, settings.hide, settings.newest, settings.nocards])
-                let bar = await ctx.dom.queryOne(BAR)
+                let bar = await within(ctx.dom.queryOne(BAR), 3000)
+                if (bar === TIMEOUT) return
                 if (bar && !force && sig === lastSig) return
                 lastSig = sig
                 if (!bar) {
@@ -1146,12 +1226,26 @@ function init() {
 
         // ------------------------------------------------------------------ set up
         let setupRunning = false
+        let setupStarted = 0
+
+        // A page request can wait forever when the page is busy or reloading: never wait more than a few seconds for one
+        const TIMEOUT = { timeout: true }
+        function within(promise, ms) {
+            return new Promise((resolve) => {
+                let done = false
+                const t = ctx.setTimeout(() => { if (!done) { done = true; resolve(TIMEOUT) } }, ms)
+                Promise.resolve(promise).then((v) => { if (!done) { done = true; resolve(v) } }, () => { if (!done) { done = true; resolve(null) } })
+            })
+        }
 
         async function setup() {
+            if (setupRunning && Date.now() - setupStarted > 10000) setupRunning = false
             if (setupRunning) return
             setupRunning = true
+            setupStarted = Date.now()
             try {
-                if (await ctx.dom.queryOne(BRIDGE)) return
+                const have = await within(ctx.dom.queryOne(BRIDGE), 4000)
+                if (have) return // it is there, or the page is too busy to answer right now: try again later
                 const bridge = await ctx.dom.createElement("div")
                 bridge.setAttribute("data-ept-bridge", "")
                 bridge.setCssText("display:none")
@@ -1208,7 +1302,23 @@ function init() {
             scheduleBar(300, true)
         })
 
-        ctx.dom.onMainTabReady(() => {
+        // Heal by itself: if the page lost the bridge (reload, reconnect) or a request got stuck, set everything up again
+        ctx.setInterval(async () => {
+            try {
+                if (rendering && Date.now() - renderStarted > 5000) rendering = false
+                const b = await within(ctx.dom.queryOne(BRIDGE), 4000)
+                if (b !== TIMEOUT && !b) {
+                    await setup()
+                    observe()
+                    lastSig = ""
+                    if (page.get().pathname === "/entry") scheduleBar(200, true)
+                }
+            }
+            catch (e) {}
+        }, 6000)
+
+        ctx.dom.onMainTabReady(async () => {
+            await setup()
             rendering = false
             lastSig = ""
             observe()
