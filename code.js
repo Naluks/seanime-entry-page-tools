@@ -105,7 +105,7 @@ function init() {
 
         // This function runs inside the page (not in the plugin): it is sent to the page as text
         function eptClient() {
-                    var VERSION = "1.4.5"
+                    var VERSION = "1.4.6"
                     if (window.__eptClient === VERSION) return
                     if (typeof window.__eptDispose === "function") {
                         try {
@@ -1311,6 +1311,22 @@ function init() {
             catch (e) {}
             scheduleBar(300, true)
         })
+
+        // The counter can be edited by hand on the page: notice it and redraw the buttons (Continue, hidden episodes...)
+        let lastInfoSig = ""
+        ctx.setInterval(() => {
+            try {
+                const id = currentId()
+                if (!id) { lastInfoSig = ""; return }
+                const sg = id + ":" + JSON.stringify(info(id))
+                if (sg !== lastInfoSig) {
+                    const first = lastInfoSig === "" || lastInfoSig.split(":")[0] !== String(id)
+                    lastInfoSig = sg
+                    if (!first) scheduleBar(0, false)
+                }
+            }
+            catch (e) {}
+        }, 2000)
 
         // Heal by itself: if the page lost the bridge (reload, reconnect) or a request got stuck, set everything up again
         ctx.setInterval(async () => {
