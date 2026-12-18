@@ -4,6 +4,14 @@
 
 Entry Page Tools adds a row of buttons to every anime page and fixes how Seanime handles rewatches. It also gives the native player big, easy-to-see **Skip opening / Skip ending** buttons.
 
+| | |
+| --- | --- |
+| **ID** | `entry-page-tools` |
+| **Author** | Naluks |
+| **Language** | Multi-language, written in JavaScript |
+| **Manifest URL** | `https://raw.githubusercontent.com/Naluks/seanime-entry-page-tools/main/entry-page-tools.json` |
+| **Website** | https://github.com/Naluks/seanime-entry-page-tools |
+
 ## Features
 
 ### On the anime page
