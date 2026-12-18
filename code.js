@@ -105,7 +105,7 @@ function init() {
 
         // This function runs inside the page (not in the plugin): it is sent to the page as text
         function eptClient() {
-                    var VERSION = "1.4.6"
+                    var VERSION = "1.5.0"
                     if (window.__eptClient === VERSION) return
                     if (typeof window.__eptDispose === "function") {
                         try {
@@ -524,7 +524,7 @@ function init() {
 
                     // ---- Skip opening / ending buttons of the native player: bigger, always on the right, Hayase-like, with settings in the player Preferences
                     var DEFAULT_PAT = "^intro,intro$,opening,^op\\d*\\b,ending,^ed\\d*\\b,outro,credits,recap"
-                    var SK = { size: 1, pos: "bottom-right", show: "always", offset: 7, chap: "on", pat: DEFAULT_PAT, managed: "" }
+                    var SK = { size: 1, pos: "bottom-right", show: "always", offset: 7, chap: "on", pat: DEFAULT_PAT, managed: "", key: "Tab" }
                     try { var sv = JSON.parse(localStorage.getItem("ept-skip") || "{}"); for (var k in sv) SK[k] = sv[k] } catch (e) {}
                     function skSave() { try { localStorage.setItem("ept-skip", JSON.stringify(SK)) } catch (e) {} }
                     var skStyle = document.createElement("style")
@@ -545,7 +545,17 @@ function init() {
                             C + " button:hover{background:rgba(255,255,255,.92)!important;color:#0b0b0e!important;border-color:#fff!important;transform:scale(1.05)}" +
                             C + " button:hover::before{filter:invert(1)}" +
                             C + " button:active{transform:scale(.97)}" +
-                            (SK.show === "move" ? "html:not([data-ept-skip-active]) " + C + "{opacity:0!important;pointer-events:none!important}" : "")
+                            (SK.show === "move" ? "html:not([data-ept-skip-active]) " + C + "{opacity:0!important;pointer-events:none!important}" : "") +
+                            (SK.show === "always" ? "html[data-ept-own-skip] " + C + "{display:none!important}" : "") +
+                            "#ept-skipbtn{position:absolute;right:1.5rem;z-index:71;display:none;zoom:" + Number(SK.size) + ";" + pos.replace(/!important/g, "") + "}" +
+                            "#ept-skipbtn.on{display:block;animation:eptSkipIn .28s cubic-bezier(.2,.8,.2,1)}" +
+                            "#ept-skipbtn button{display:inline-flex;align-items:center;gap:.65rem;height:2.9rem;padding:0 1.25rem 0 1.1rem;border-radius:.75rem;cursor:pointer;" +
+                            "background:rgba(12,12,16,.72);color:#fff;border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);" +
+                            "font:700 1rem/1 inherit;letter-spacing:.01em;box-shadow:0 8px 28px rgba(0,0,0,.55);transition:background .15s,transform .15s,border-color .15s}" +
+                            "#ept-skipbtn button::before{content:\"\";width:1.05rem;height:1.05rem;background:" + ARROW + " center/contain no-repeat;flex:none}" +
+                            "#ept-skipbtn button:hover{background:rgba(255,255,255,.92);color:#0b0b0e;border-color:#fff;transform:scale(1.05)}" +
+                            "#ept-skipbtn button:hover::before{filter:invert(1)}" +
+                            "#ept-skipbtn small{opacity:.65;font-weight:600;font-size:.72rem;border:1px solid currentColor;border-radius:.3rem;padding:.1rem .3rem}"
                     }
                     var skTimer = null
                     function skActivity() {
@@ -586,6 +596,103 @@ function init() {
                     }
                     var chapTimer = setInterval(skChapters, 4000)
                     skChapters()
+
+
+                    // Own skip button and hotkey. Seanime only draws its skip button while the player controls are visible, so
+                    // "Always show" needs a button of its own. The plugin sends the chapters and skip times of the episode.
+                    var SKIPS = null
+                    var skipsRaw = ""
+                    var curSkip = null
+                    function skReadSkips() {
+                        try {
+                            var b = document.querySelector("[data-ept-bridge]")
+                            var raw = b ? b.getAttribute("data-skips") || "" : ""
+                            if (raw === skipsRaw) return
+                            skipsRaw = raw
+                            SKIPS = raw ? JSON.parse(raw) : null
+                        } catch (e) { SKIPS = null }
+                    }
+                    function skIntervals() {
+                        var out = []
+                        if (!SKIPS) return out
+                        var res = []
+                        String(SK.pat || DEFAULT_PAT).split(",").forEach(function (x) { x = x.trim(); if (!x) return; try { res.push(new RegExp(x, "i")) } catch (e) {} })
+                        var ch = SKIPS.chapters || []
+                        var hasOp = false, hasEd = false
+                        ch.forEach(function (c, i) {
+                            var end = c.e > c.s ? c.e : (ch[i + 1] ? ch[i + 1].s : 0)
+                            if (!(end > c.s)) return
+                            var name = String(c.t || "")
+                            if (res.some(function (r) { return r.test(name) })) {
+                                var ed = /ending|^ed\d*\b|outro|credits/i.test(name)
+                                out.push({ s: c.s, e: end, label: /recap/i.test(name) ? "Recap" : ed ? "Ending" : "Opening" })
+                                if (ed) hasEd = true; else hasOp = true
+                            }
+                        })
+                        if (SKIPS.op && !hasOp) out.push({ s: SKIPS.op.s, e: SKIPS.op.e, label: "Opening" })
+                        if (SKIPS.ed && !hasEd) out.push({ s: SKIPS.ed.s, e: SKIPS.ed.e, label: "Ending" })
+                        return out
+                    }
+                    function skVideo() { return document.querySelector("video[data-vc-element=\"video\"]") }
+                    function skOwnBtn(video) {
+                        var b = document.getElementById("ept-skipbtn")
+                        if (b) return b
+                        var root = video && video.closest("[data-vc-element=\"inner-container\"]")
+                        root = root && root.parentElement
+                        if (!root) return null
+                        b = document.createElement("div")
+                        b.id = "ept-skipbtn"
+                        b.innerHTML = "<button type=\"button\"><span></span><small></small></button>"
+                        b.addEventListener("click", function (e) { e.stopPropagation(); skDoSkip() })
+                        b.addEventListener("pointermove", function (e) { e.stopPropagation() })
+                        root.appendChild(b)
+                        return b
+                    }
+                    function skDoSkip() {
+                        var v = skVideo()
+                        if (!v || !curSkip) return false
+                        v.currentTime = curSkip.e
+                        return true
+                    }
+                    function skKeyLabel() { return SK.key === "off" ? "" : SK.key === "Enter" ? "Enter" : String(SK.key).toUpperCase() }
+                    function skTick() {
+                        skReadSkips()
+                        var v = skVideo()
+                        curSkip = null
+                        if (v) {
+                            var t = v.currentTime
+                            var list = skIntervals()
+                            for (var i = 0; i < list.length; i++) { if (t >= list[i].s - 0.3 && t < list[i].e - 1) { curSkip = list[i]; break } }
+                        }
+                        var show = !!curSkip && SK.show === "always"
+                        var b = show ? skOwnBtn(v) : document.getElementById("ept-skipbtn")
+                        if (b) {
+                            if (show) {
+                                b.firstChild.firstChild.textContent = "Skip " + curSkip.label
+                                b.firstChild.lastChild.textContent = skKeyLabel()
+                                b.firstChild.lastChild.style.display = skKeyLabel() ? "" : "none"
+                            }
+                            b.classList.toggle("on", show)
+                        }
+                        if (show) document.documentElement.setAttribute("data-ept-own-skip", "")
+                        else document.documentElement.removeAttribute("data-ept-own-skip")
+                    }
+                    var skTickTimer = setInterval(skTick, 250)
+                    function skKey(e) {
+                        try {
+                            if (SK.key === "off" || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return
+                            if (e.key !== SK.key && !(SK.key.length === 1 && e.key.toLowerCase() === SK.key.toLowerCase())) return
+                            var t = e.target
+                            if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return
+                            if (!skVideo()) return
+                            // the native button, when it is on screen, does exactly what it should
+                            var nat = document.querySelector("[data-vc-element=\"skip-oped-button-container\"] button")
+                            if (nat && nat.offsetParent !== null && !document.documentElement.hasAttribute("data-ept-own-skip")) { e.preventDefault(); e.stopPropagation(); nat.click(); return }
+                            skTick()
+                            if (skDoSkip()) { e.preventDefault(); e.stopPropagation() }
+                        } catch (er) {}
+                    }
+                    document.addEventListener("keydown", skKey, true)
 
 
                     // a new tab in the player Preferences
@@ -631,6 +738,7 @@ function init() {
                         p.appendChild(skSelect("Position", "pos", [["bottom-right", "Bottom right"], ["middle-right", "Right, middle"], ["top-right", "Top right"]]))
                         p.appendChild(skSelect("Height from the bottom", "offset", [[5, "Low"], [7, "Normal"], [9, "High"], [12, "Higher"]], "Only for the bottom right position"))
                         p.appendChild(skSelect("Visibility", "show", [["always", "Always show"], ["move", "Only when I move the mouse"]], "The skip buttons only appear during an opening or an ending"))
+                        p.appendChild(skSelect("Skip hotkey", "key", [["Tab", "Tab"], ["s", "S"], ["Enter", "Enter"], ["]", "]"], ["off", "Off"]], "Press it during an opening or an ending to skip it"))
                         p.appendChild(skSelect("Find skippable chapters by name", "chap", [["on", "On"], ["off", "Off"]], "Adds the names below to Seanime's own skip list (General tab: Extra Chapters to Skip). Only works for videos that have chapters."))
                         p.appendChild(skText("Chapter names to skip", "pat", "Comma separated, each one is a regex that ignores capital letters"))
                         var note = document.createElement("div")
@@ -679,6 +787,10 @@ function init() {
                         clearInterval(msgTimer)
                         clearInterval(skTabTimer)
                         clearInterval(chapTimer)
+                        clearInterval(skTickTimer)
+                        document.removeEventListener("keydown", skKey, true)
+                        var ob = document.getElementById("ept-skipbtn"); if (ob) ob.remove()
+                        document.documentElement.removeAttribute("data-ept-own-skip")
                         document.removeEventListener("mousemove", skActivity, true)
                         document.removeEventListener("keydown", skActivity, true)
                         document.removeEventListener("touchstart", skActivity, true)
@@ -1278,6 +1390,39 @@ function init() {
                 setupRunning = false
             }
         }
+
+        // chapters and skip times of the playing episode, for the page's own skip button and hotkey
+        let skipInfo = null
+        let lastSkips = ""
+        async function pushSkips() {
+            try {
+                let json = ""
+                if (skipInfo) {
+                    let sd = null
+                    const got = await within(ctx.videoCore.getSkipData(), 2500)
+                    if (got && got !== TIMEOUT) sd = got
+                    const iv = (x) => x && x.interval && x.interval.endTime > x.interval.startTime ? { s: x.interval.startTime, e: x.interval.endTime } : null
+                    json = JSON.stringify({ id: skipInfo.id, chapters: skipInfo.chapters, op: iv(sd && sd.op), ed: iv(sd && sd.ed) })
+                }
+                if (json === lastSkips) return
+                const el = await within(ctx.dom.queryOne(BRIDGE), 3000)
+                if (!el || el === TIMEOUT) return
+                if (json) el.setAttribute("data-skips", json)
+                else el.removeAttribute("data-skips")
+                lastSkips = json
+            }
+            catch (e) {}
+        }
+        ctx.videoCore.addEventListener("video-loaded", (event) => {
+            const info = event && event.state && event.state.playbackInfo
+            if (!info) return
+            const chapters = ((info.mkvMetadata && info.mkvMetadata.chapters) || []).map((c) => ({ t: String(c.text || ""), s: Number(c.start) || 0, e: Number(c.end) || 0 }))
+            skipInfo = { id: String(info.id || "") + ":" + Date.now(), chapters: chapters }
+            lastSkips = ""
+            pushSkips()
+            ctx.setTimeout(() => pushSkips(), 2500)
+        })
+        ctx.setInterval(() => { if (skipInfo) pushSkips() }, 4000)
 
         let stops = []
         function observe() {

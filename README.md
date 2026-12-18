@@ -29,7 +29,8 @@ Seanime ignores episodes you have already seen, so it never started or counted a
 ### Skip buttons for the native player
 - **Chapter names are detected for you.** Seanime only skips a few chapter names by default, so the plugin adds *intro, opening, op, ending, ed, outro, credits, recap* to Seanime's own **Extra Chapters to Skip** list (you can edit or switch this off).
 - Seanime's *Skip opening* and *Skip ending* buttons are restyled: a glass pill with an arrow icon, both on the **right side** of the screen, also visible in fullscreen.
-- A new **Entry Page Tools** tab in the player's **Preferences** lets you choose the size, the position (bottom right, right middle, top right), the height from the bottom, the visibility (**always** or **only when the mouse moves**) and the chapter names to skip. Changes apply instantly.
+- A new **Entry Page Tools** tab in the player's **Preferences** lets you choose the size, the position (bottom right, right middle, top right), the height from the bottom, the visibility (**always** or **only when the mouse moves**), the **skip hotkey** (Tab by default; S, Enter, ] or off) and the chapter names to skip. Changes apply instantly.
+- **Always show** uses a button of the plugin's own: Seanime only draws its skip button while the player controls are visible, so the plugin draws one that stays on screen for the whole opening or ending (from the file's chapters or Seanime's skip times). The hotkey skips the opening or ending that is playing, in any visibility mode.
 
 ## Requirements
 
@@ -86,6 +87,7 @@ Seanime ignores episodes you have already seen, so it never started or counted a
 
 ## Changelog
 
+- **1.5.0** - Skip hotkey (Tab by default, changeable in the Entry Page Tools tab of the player Preferences). "Always show" now really stays on screen: the plugin draws its own skip button during the opening / ending instead of relying on Seanime's, which disappears with the player controls.
 - **1.4.6** - The Continue / Watch button, the hidden episodes and the messages follow the episode counter when you edit it by hand.
 - **1.4.5** - Fixed the releasing / not-yet-released detection: the anime status was compared in a way that never matched, so those anime were treated as already out and the messages never appeared. Also fixes "Up to date" on the Watch button.
 - **1.4.4** - The message for anime that are not released yet now sits under the "Not yet released" heading, in the same style as the finished one, and says "No date announced yet" when there is no date.
