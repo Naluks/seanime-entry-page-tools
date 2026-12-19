@@ -105,7 +105,7 @@ function init() {
 
         // This function runs inside the page (not in the plugin): it is sent to the page as text
         function eptClient() {
-                    var VERSION = "1.5.0"
+                    var VERSION = "1.5.1"
                     if (window.__eptClient === VERSION) return
                     if (typeof window.__eptDispose === "function") {
                         try {
@@ -752,9 +752,16 @@ function init() {
                             var list = document.querySelector("[role=dialog] [role=tablist]")
                             if (!list || list.textContent.indexOf("Keyboard Shortcuts") < 0 || list.querySelector("[data-ept-skip-tab]")) return
                             var tabs = list.querySelectorAll("[role=tab]")
-                            var last = tabs[tabs.length - 1]
-                            if (!last) return
-                            var tab = last.cloneNode(true)
+                            var last = null
+                    Array.prototype.forEach.call(tabs, function (t) {
+                        if (last) return
+                        var own = false
+                        Array.prototype.forEach.call(t.attributes, function (a) { if (/^data-.*-tab$/.test(a.name)) own = true })
+                        if (!own) last = t
+                    })
+                    if (!last) return
+                    var tab = last.cloneNode(true)
+                    Array.prototype.slice.call(tab.attributes).forEach(function (a) { if (/^data-.*-tab$/.test(a.name)) tab.removeAttribute(a.name) })
                             tab.setAttribute("data-ept-skip-tab", "")
                             tab.removeAttribute("id"); tab.removeAttribute("aria-controls")
                             tab.setAttribute("data-state", "inactive"); tab.setAttribute("aria-selected", "false")

@@ -87,6 +87,7 @@ Seanime ignores episodes you have already seen, so it never started or counted a
 
 ## Changelog
 
+- **1.5.1** - Fixed the Entry Page Tools tab in the player Preferences copying another plugin's tab (and its behaviour) when several plugins add tabs.
 - **1.5.0** - Skip hotkey (Tab by default, changeable in the Entry Page Tools tab of the player Preferences). "Always show" now really stays on screen: the plugin draws its own skip button during the opening / ending instead of relying on Seanime's, which disappears with the player controls.
 - **1.4.6** - The Continue / Watch button, the hidden episodes and the messages follow the episode counter when you edit it by hand.
 - **1.4.5** - Fixed the releasing / not-yet-released detection: the anime status was compared in a way that never matched, so those anime were treated as already out and the messages never appeared. Also fixes "Up to date" on the Watch button.
